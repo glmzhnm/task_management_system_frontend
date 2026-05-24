@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Task Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div class="auth-bg-grid"></div>
+  <div class="auth-blob blob-1"></div>
+  <div class="auth-blob blob-2"></div>
+
+  <div class="auth-card">
+    <div class="auth-logo">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="10" fill="url(#lg)"/>
+        <path d="M8 16l5 5 11-11" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#7c6dff"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+      </svg>
+      <span>TaskFlow</span>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Sign In</button>
+      <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Sign Up</button>
+    </div>
+
+    <div id="login-form">
+      <div class="form-group">
+        <label>Username</label>
+        <div class="input-wrap">
+          <span class="input-icon">👤</span>
+          <input type="text" id="login-username" placeholder="Enter your username" autocomplete="username"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <div class="input-wrap">
+          <span class="input-icon">🔑</span>
+          <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password"/>
+          <button class="pwd-toggle" onclick="togglePwd('login-password', this)">👁</button>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="login()">
+        <span>Sign In</span>
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div id="register-form" style="display:none">
+      <div class="form-group">
+        <label>Username <span class="hint">min 3 characters</span></label>
+        <div class="input-wrap">
+          <span class="input-icon">👤</span>
+          <input type="text" id="reg-username" placeholder="Choose a username" autocomplete="username"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Password <span class="hint">min 6 characters</span></label>
+        <div class="input-wrap">
+          <span class="input-icon">🔑</span>
+          <input type="password" id="reg-password" placeholder="Choose a strong password" autocomplete="new-password"/>
+          <button class="pwd-toggle" onclick="togglePwd('reg-password', this)">👁</button>
+        </div>
+        <div class="pwd-strength" id="pwd-strength" style="display:none">
+          <div class="pwd-bar"><div class="pwd-fill" id="pwd-fill"></div></div>
+          <span id="pwd-label">Weak</span>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="register()">
+        <span>Create Account</span>
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <div id="auth-msg" class="auth-msg"></div>
+  </div>
+</div>
+
+<div id="app-screen">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+        <rect width="32" height="32" rx="10" fill="url(#lg2)"/>
+        <path d="M8 16l5 5 11-11" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <defs><linearGradient id="lg2" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#7c6dff"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs>
+      </svg>
+      <span class="logo-text">TaskFlow</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active" onclick="showView('dashboard')" id="nav-dashboard">
+        <span class="nav-icon">⊞</span><span class="nav-label">Dashboard</span>
+      </button>
+      <button class="nav-item" onclick="showView('tasks')" id="nav-tasks">
+        <span class="nav-icon">✓</span><span class="nav-label">My Tasks</span>
+        <span class="nav-badge" id="nav-badge">0</span>
+      </button>
+      <button class="nav-item" onclick="showView('analytics')" id="nav-analytics">
+        <span class="nav-icon">◎</span><span class="nav-label">Analytics</span>
+      </button>
+      <button class="nav-item" onclick="showView('calendar')" id="nav-calendar">
+        <span class="nav-icon">▦</span><span class="nav-label">Calendar</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar" id="sidebar-avatar">G</div>
+        <div class="user-meta">
+          <div class="user-name" id="sidebar-username">User</div>
+          <div class="user-role">Task Manager</div>
+        </div>
+      </div>
+      <div class="sidebar-actions">
+        <button class="side-btn" onclick="openProfileModal()" title="Profile">👤</button>
+        <button class="side-btn" onclick="openPasswordModal()" title="Settings">⚙️</button>
+        <button class="side-btn danger" onclick="logout()" title="Logout">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-content">
+
+    <header class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-right">
+        <button class="theme-toggle" onclick="toggleTheme()" id="theme-btn" title="Toggle theme">🌙</button>
+        <div class="notif-btn" onclick="openProfileModal()">
+          <span id="topbar-username">User</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="view active" id="view-dashboard">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Good <span id="greeting-time">morning</span> 👋</h1>
+          <p class="view-sub">Here's what's on your plate today</p>
+        </div>
+        <button class="btn-new" onclick="openModal()">+ New Task</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-total">
+          <div class="kpi-icon">📋</div>
+          <div class="kpi-body">
+            <div class="kpi-num" id="kpi-total">0</div>
+            <div class="kpi-lbl">Total Tasks</div>
+          </div>
+          <div class="kpi-trend" id="kpi-trend-total"></div>
+        </div>
+        <div class="kpi-card kpi-pending">
+          <div class="kpi-icon">⏳</div>
+          <div class="kpi-body">
+            <div class="kpi-num" id="kpi-pending">0</div>
+            <div class="kpi-lbl">Pending</div>
+          </div>
+        </div>
+        <div class="kpi-card kpi-progress">
+          <div class="kpi-icon">⚡</div>
+          <div class="kpi-body">
+            <div class="kpi-num" id="kpi-progress">0</div>
+            <div class="kpi-lbl">In Progress</div>
+          </div>
+        </div>
+        <div class="kpi-card kpi-done">
+          <div class="kpi-icon">✅</div>
+          <div class="kpi-body">
+            <div class="kpi-num" id="kpi-done">0</div>
+            <div class="kpi-lbl">Completed</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-section">
+        <div class="progress-header">
+          <span>Overall Progress</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progress-bar"></div>
+        </div>
+      </div>
+
+      <div class="section-header">
+        <h2>Recent Tasks</h2>
+        <button class="link-btn" onclick="showView('tasks')">View all →</button>
+      </div>
+      <div id="dashboard-tasks" class="task-list"></div>
+    </section>
+
+    <section class="view" id="view-tasks">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">My Tasks</h1>
+          <p class="view-sub">Manage and track all your tasks</p>
+        </div>
+        <button class="btn-new" onclick="openModal()">+ New Task</button>
+      </div>
+
+      <div class="task-controls">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Search tasks..." oninput="handleSearch(this.value)"/>
+          <button class="clear-search" id="clear-search" onclick="clearSearch()" style="display:none">✕</button>
+        </div>
+        <div class="filter-group">
+          <select id="status-filter" onchange="applyFilters()">
+            <option value="">All Status</option>
+            <option value="pending">Pending</option>
+            <option value="in_progress">In Progress</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <select id="priority-filter" onchange="applyFilters()">
+            <option value="">All Priority</option>
+            <option value="1">P1 Low</option>
+            <option value="2">P2 Normal</option>
+            <option value="3">P3 Medium</option>
+            <option value="4">P4 High</option>
+            <option value="5">P5 Critical</option>
+          </select>
+          <select id="sort-select" onchange="applyFilters()">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="priority-high">Priority ↑</option>
+            <option value="priority-low">Priority ↓</option>
+            <option value="due">Due Date</option>
+          </select>
+        </div>
+        <div class="view-toggle">
+          <button class="vtoggle active" id="vt-list" onclick="setViewMode('list')" title="List view">≡</button>
+          <button class="vtoggle" id="vt-grid" onclick="setViewMode('grid')" title="Grid view">⊞</button>
+        </div>
+      </div>
+
+      <div class="bulk-bar" id="bulk-bar" style="display:none">
+        <span id="bulk-count">0 selected</span>
+        <button onclick="bulkComplete()">✅ Mark Complete</button>
+        <button onclick="bulkDelete()" class="danger">🗑 Delete</button>
+        <button onclick="clearSelection()">✕ Clear</button>
+      </div>
+
+      <div id="tasks-container" class="task-list"></div>
+    </section>
+
+    <section class="view" id="view-analytics">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Analytics</h1>
+          <p class="view-sub">Visual insights into your productivity</p>
+        </div>
+        <button class="btn-export" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="chart-card chart-big">
+          <div class="chart-header">
+            <h3>Tasks by Status</h3>
+            <span class="chart-sub">Distribution overview</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-status"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>Priority Breakdown</h3>
+            <span class="chart-sub">By priority level</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-priority"></canvas></div>
+        </div>
+        <div class="chart-card chart-wide">
+          <div class="chart-header">
+            <h3>Task Creation Timeline</h3>
+            <span class="chart-sub">Tasks created over time</span>
+          </div>
+          <div class="chart-wrap"><canvas id="chart-timeline"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-header">
+            <h3>Completion Rate</h3>
+          </div>
+          <div class="completion-display">
+            <div class="donut-wrap"><canvas id="chart-completion"></canvas></div>
+            <div class="completion-pct" id="completion-pct">0%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-table-wrap">
+        <h3>Task Summary</h3>
+        <table class="stats-table">
+          <thead><tr><th>Status</th><th>Count</th><th>Percentage</th><th>Bar</th></tr></thead>
+          <tbody id="stats-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="view" id="view-calendar">
+      <div class="view-header">
+        <div>
+          <h1 class="view-title">Calendar</h1>
+          <p class="view-sub">Tasks with due dates</p>
+        </div>
+        <div class="cal-nav">
+          <button onclick="prevMonth()">‹</button>
+          <span id="cal-month-label">Month Year</span>
+          <button onclick="nextMonth()">›</button>
+        </div>
+      </div>
+      <div class="calendar-grid" id="calendar-grid"></div>
+      <div class="due-list-section">
+        <h3>Upcoming Due Tasks</h3>
+        <div id="due-task-list" class="task-list"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="modal-overlay" id="task-modal">
+  <div class="modal modal-task">
+    <div class="modal-header">
+      <h2 id="modal-title">New Task</h2>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Title <span class="required">*</span></label>
+      <input type="text" id="task-title" placeholder="What needs to be done?"/>
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea id="task-desc" rows="3" placeholder="Add more details..."></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Priority</label>
+        <select id="task-priority">
+          <option value="1">1 — Low</option>
+          <option value="2" selected>2 — Normal</option>
+          <option value="3">3 — Medium</option>
+          <option value="4">4 — High</option>
+          <option value="5">5 — Critical</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="task-status">
+          <option value="pending">Pending</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Due Date</label>
+        <input type="date" id="task-due"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn-submit" onclick="saveTask()">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="password-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Change Password</h2>
+      <button class="modal-close" onclick="closePasswordModal()">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Current Password</label>
+      <div class="input-wrap">
+        <input type="password" id="old-password" placeholder="Enter current password"/>
+        <button class="pwd-toggle" onclick="togglePwd('old-password', this)">👁</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>New Password</label>
+      <div class="input-wrap">
+        <input type="password" id="new-password" placeholder="Enter new password (min 6 chars)"/>
+        <button class="pwd-toggle" onclick="togglePwd('new-password', this)">👁</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" onclick="closePasswordModal()">Cancel</button>
+      <button class="btn-submit" onclick="submitChangePassword()">Update Password</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="profile-modal">
+  <div class="modal modal-profile">
+    <div class="modal-header">
+      <h2>Profile & Stats</h2>
+      <button class="modal-close" onclick="closeProfileModal()">✕</button>
+    </div>
+    <div class="profile-avatar-section">
+      <div class="profile-avatar" id="profile-avatar">G</div>
+      <div>
+        <div class="profile-name" id="profile-name">User</div>
+        <div class="profile-since" id="profile-since">Member since —</div>
+      </div>
+    </div>
+    <div id="profile-stats-content" class="profile-stats-grid">
+      <div class="pstat"><div class="pstat-num" id="ps-total">—</div><div class="pstat-lbl">Total Tasks</div></div>
+      <div class="pstat"><div class="pstat-num" id="ps-done">—</div><div class="pstat-lbl">Completed</div></div>
+      <div class="pstat"><div class="pstat-num" id="ps-pending">—</div><div class="pstat-lbl">Pending</div></div>
+      <div class="pstat"><div class="pstat-num" id="ps-days">—</div><div class="pstat-lbl">Days Active</div></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-danger-sm" onclick="deleteAccount()">🗑 Delete Account</button>
+      <button class="btn-outline" onclick="closeProfileModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div class="kbd-hint" id="kbd-hint">
+  <kbd>Ctrl</kbd>+<kbd>K</kbd> New task &nbsp;·&nbsp; <kbd>Esc</kbd> Close
+</div>
+
+<script src="static/script.js"></script>
+</body>
+</html>
